@@ -1,0 +1,12 @@
+flask
+flask-cors
+easyocr
+opencv-python
+joblib
+numpy
+pandas
+scikit-learn
+scipy
+xgboost
+anthropic>=0.25.0
+Flask-Limiter>=3.5.0

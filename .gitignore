@@ -1,0 +1,69 @@
+﻿# dependencies
+node_modules/
+**/node_modules/
+
+# builds
+dist/
+build/
+
+# env / secrets
+.env
+**/.env
+.env.*
+**/.env.*
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Claude
+CLAUDE.md
+.claude/
+
+# Tests
+test/
+tests/
+**/__tests__/
+**/*.test.*
+**/*.spec.*
+
+# Office documents
+*.docx
+*.xlsx
+*.pptx
+
+# Generated test assets
+test_images/
+**/test_images/
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+venv/
+**/venv/
+
+# Documentation
+docs/
+FEATURE_PROPOSALS.md
+SESSION_CONTEXT.md
+
+# Local startup guide (personal reference, not for repo)
+STARTUP.md
+
+CLAUDE.md
+db_seed.ps1
+
+test/
+tests/
+**/__tests__/
+**/*.test.*
+**/*.spec.*
+
+docs/
