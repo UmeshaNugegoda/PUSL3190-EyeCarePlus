@@ -56,7 +56,11 @@ def get_path(filename):
     return os.path.join(BASE_DIR, filename)
 
 # Load all files using the absolute path helper
-MODEL    = joblib.load(get_path("eye_correction_model.pkl"))
+# Create the specific path to your .pkl file
+MODEL_PATH = os.path.join(BASE_DIR, "eye_correction_model.pkl")
+
+# Load the model using the safe path
+MODEL    = joblib.load(MODEL_PATH)
 LE       = joblib.load(get_path("label_encoder.pkl"))
 SCALER   = joblib.load(get_path("scaler.pkl"))
 IMPUTER  = joblib.load(get_path("imputer.pkl"))
