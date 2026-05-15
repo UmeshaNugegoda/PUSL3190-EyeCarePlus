@@ -4,31 +4,31 @@ Complements eye_measurements_extractor.py which handles handwritten forms.
 """
 import base64
 import json
+import os
 import re
 
 _TOPO_PROMPT = """\
-Analyze the image. First, verify if it is actually a corneal topography report (e.g. Tomey RT-7000 or similar device printout).
-If the image is clearly NOT a medical report (e.g., a photo of a person, animal, fruit, or random object), you MUST return EXACTLY this JSON:
-{{
-  "error": "Invalid image: Not a topography report"
-}}
+You are a JSON-only extraction API. Your response must be ONLY a JSON object — no prose, no explanation, no markdown.
 
-If it IS a topography report, extract the keratometry values from this report. The report may be labelled OD or OS — \
-extract whatever K values are present regardless of which eye is shown.
+This is a corneal topography report (device may be Rexxam RET-700, Tomey RT-7000, Pentacam, or similar).
 
-Return ONLY a JSON object (no markdown, no extra text) with exactly these keys:
-{{
-  "K1_diopters": numeric flat K (lower value, typical range 30–65 D) or null,
-  "K2_diopters": numeric steep K (higher value, typical range 30–65 D) or null,
-  "astigmatism_diopters": numeric corneal cylinder (positive, 0–15 D) or null
-}}
+Your task: find the Simulated Keratometry section (labelled "Sim K's", "Sim Ks", "SimK", or similar) and extract the two K values in diopters.
+
+The section typically shows two numeric diopter values, often paired with meridian angles (e.g. @ 90, @ 180).
 
 Rules:
-- K1 is the flatter (smaller) meridian, K2 is the steeper (larger) meridian.
-- K1 must be ≤ K2.
-- astigmatism_diopters = K2 − K1 (always positive).
-- Look for "Sim K", "K1 / K2", "K flat / K steep", "Kf / Ks", or numeric values near meridian angles.
-- Return null for any field you cannot read clearly.
+- K1_diopters = the LOWER (flatter) diopter value
+- K2_diopters = the HIGHER (steeper) diopter value
+- K1 must be <= K2; swap if needed
+- astigmatism_diopters = K2 - K1 (always positive)
+- Valid ranges: K values 30-65 D, astigmatism 0-15 D
+- Use null only if the value is genuinely not visible
+
+If the image is clearly not a topography report respond with:
+{"error": "Invalid image: Not a topography report"}
+
+Otherwise respond with ONLY this JSON (no text before or after):
+{"K1_diopters": <number or null>, "K2_diopters": <number or null>, "astigmatism_diopters": <number or null>}
 """
 
 _PACHY_PROMPT = """\
@@ -69,45 +69,83 @@ Return null only if you genuinely cannot find a corneal thickness value for {eye
 """
 
 
+def vlm_model_id():
+    """Anthropic model id; override with ANTHROPIC_VLM_MODEL if the default is unavailable on your account."""
+    mid = (os.environ.get("ANTHROPIC_VLM_MODEL") or "claude-sonnet-4-6").strip()
+    return mid or "claude-sonnet-4-6"
+
+
+def guess_image_media_type(image_bytes):
+    """MIME type for Anthropic image blocks (browser uploads are often PNG or WebP)."""
+    if not image_bytes or len(image_bytes) < 12:
+        return "image/jpeg"
+    if image_bytes[:4] == b"\x89PNG":
+        return "image/png"
+    if image_bytes[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def anthropic_message_text(msg):
+    """Concatenate all text blocks (Claude may return thinking/tool blocks before text)."""
+    parts = []
+    for block in getattr(msg, "content", None) or []:
+        if getattr(block, "type", None) == "text":
+            parts.append(getattr(block, "text", "") or "")
+    out = "\n".join(parts).strip()
+    if out:
+        return out
+    try:
+        return msg.content[0].text.strip()
+    except (AttributeError, IndexError, TypeError):
+        return ""
+
+
 def _call_vlm(image_bytes, prompt):
     import anthropic
 
-    media_type = 'image/jpeg'
-    if image_bytes[:4] == b'\x89PNG':
-        media_type = 'image/png'
+    media_type = guess_image_media_type(image_bytes)
 
     b64 = base64.standard_b64encode(image_bytes).decode()
     client = anthropic.Anthropic()
-    msg = client.messages.create(
-        model='claude-sonnet-4-6',
-        max_tokens=300,
-        messages=[{
-            'role': 'user',
-            'content': [
-                {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': b64}},
-                {'type': 'text', 'text': prompt},
-            ]
-        }]
-    )
-    raw = msg.content[0].text.strip()
+    model = vlm_model_id()
+    try:
+        msg = client.messages.create(
+            model=model,
+            max_tokens=512,
+            messages=[{
+                'role': 'user',
+                'content': [
+                    {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': b64}},
+                    {'type': 'text', 'text': prompt},
+                ]
+            }]
+        )
+    except Exception as e:
+        print(f"[VLM] Anthropic request failed (model={model!r}): {e!r}")
+        return {}
+    raw = anthropic_message_text(msg)
+    print(f"[VLM raw] {raw[:300]!r}")
+    # Strip markdown fences
     if raw.startswith('```'):
         raw = re.sub(r'^```[a-z]*\n?', '', raw)
         raw = re.sub(r'\n?```$', '', raw)
     raw = raw.strip()
-    # Extract JSON object even if Claude added explanatory text before/after it
+    # Extract JSON even if Claude added prose before/after
     start, end = raw.find('{'), raw.rfind('}')
     if start != -1 and end != -1 and end > start:
         raw = raw[start:end + 1]
     try:
         return json.loads(raw)
     except json.JSONDecodeError:
-        print(f"[VLM] non-JSON response: {raw[:120]!r}")
+        print(f"[VLM] non-JSON response: {raw[:300]!r}")
         return {}
 
 
 def extract_topography_vlm(image_bytes, eye='OD'):
-    eye_label = 'right eye (OD)' if eye == 'OD' else 'left eye (OS)'
-    data = _call_vlm(image_bytes, _TOPO_PROMPT.format(eye_label=eye_label))
+    data = _call_vlm(image_bytes, _TOPO_PROMPT)
 
     if 'error' in data:
         return {'error': data['error']}
@@ -164,8 +202,11 @@ def extract_pachymetry_vlm(image_bytes, eye='OD'):
 
 def extract_image_vlm(image_bytes, image_type, eye='OD'):
     """Dispatch to the correct VLM extractor based on image_type."""
-    if image_type == 'topography':
-        return extract_topography_vlm(image_bytes, eye)
-    if image_type == 'pachymetry':
-        return extract_pachymetry_vlm(image_bytes, eye)
+    try:
+        if image_type == 'topography':
+            return extract_topography_vlm(image_bytes, eye)
+        if image_type == 'pachymetry':
+            return extract_pachymetry_vlm(image_bytes, eye)
+    except Exception as e:
+        print(f"[VLM/{image_type}] unhandled error — falling back to EasyOCR: {e!r}")
     return {}

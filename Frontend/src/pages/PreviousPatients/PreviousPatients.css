@@ -1,0 +1,274 @@
+.patients-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Summary cards ── */
+.patients-summary-row {
+  display: flex;
+  gap: 16px;
+  max-width: 700px;
+}
+
+.patients-summary-card {
+  flex: 1;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.patients-summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.patients-summary-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.patients-summary-icon {
+  color: var(--color-text-muted);
+}
+
+.patients-summary-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 4px 0;
+}
+
+.patients-summary-trend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+
+.trend-up {
+  background: #DCFCE7;
+  color: #16A34A;
+}
+
+.trend-text {
+  color: var(--color-text-muted);
+}
+
+/* ── Table Topbar ── */
+.table-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.table-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.table-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.table-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--color-text-muted);
+}
+
+.table-search input {
+  padding: 8px 12px 8px 32px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  width: 200px;
+}
+
+.table-icon-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
+/* ── Table card ── */
+.patients-table-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+
+.patients-table-header {
+  display: grid;
+  grid-template-columns: 2.2fr 0.5fr 1.2fr 1.3fr 1.3fr 1.1fr;
+  padding: 14px 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.patients-table-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.patients-row {
+  display: grid;
+  grid-template-columns: 2.2fr 0.5fr 1.2fr 1.3fr 1.3fr 1.1fr;
+  padding: 13px 20px;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.12s;
+}
+
+.patients-row:hover { background: var(--color-bg); }
+.patients-row + .patients-row { border-top: 1px solid var(--color-border); }
+
+.patients-row-message {
+  grid-template-columns: 1fr;
+  padding: 32px 20px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.patients-row-error { color: var(--color-danger); }
+
+/* ── Patient cell ── */
+.patients-cell-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.patients-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  flex-shrink: 0;
+}
+
+.patients-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.patients-id {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.patients-cell {
+  font-size: 0.83rem;
+  color: var(--color-text-secondary);
+}
+
+/* ── Chips ── */
+.patients-chip span,
+.patients-chip .chip-teal,
+.patients-chip .chip-blue,
+.patients-chip .chip-purple,
+.patients-chip .chip-muted {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.chip-teal   { background: #DCFCE7; color: #16A34A; }
+.chip-blue   { background: var(--color-accent-light);  color: var(--color-accent-dark); }
+.chip-purple { background: #EDE9FE; color: #6D28D9; }
+.chip-muted  { background: #F1F5F9; color: var(--color-text-muted); }
+
+/* ── View button ── */
+.patients-view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.patients-view-button:hover {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+/* ── Table footer ── */
+.patients-table-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+
+@media (max-width: 900px) {
+  .patients-table-header { display: none; }
+  .patients-row {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    padding: 14px 16px;
+  }
+  .patients-cell-main { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .patients-summary-row { flex-wrap: wrap; }
+}

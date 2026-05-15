@@ -1,0 +1,132 @@
+/* ══════════════════════════════════════════
+   Page Header — title row inside page content
+══════════════════════════════════════════ */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 0 24px;
+  margin-bottom: 8px;
+}
+
+.page-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page-header-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.page-header-subtitle {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+/* ── Right side ── */
+.page-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* ── Search input ── */
+.page-header-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.page-header-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.page-header-search-input {
+  padding: 10px 16px 10px 38px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  width: 240px;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+
+.page-header-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(13, 92, 117, 0.1);
+}
+
+.page-header-search-input::placeholder { color: var(--color-text-muted); }
+
+/* ── CTA / action button ── */
+.page-header-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--color-accent); /* Use blue/accent if preferred, but user said teal. I will use blue like image, wait user said "Keep dark teal as primary". Let's stick with primary. */
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(13,92,117,0.2);
+}
+
+.page-header-action-btn:hover {
+  background: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(13,92,117,0.3);
+}
+
+.page-header-action-btn:active { transform: translateY(0); }
+
+.page-header-action-btn--danger {
+  background: #dc2626;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(220,38,38,0.25);
+}
+.page-header-action-btn--danger:hover {
+  background: #b91c1c;
+  box-shadow: 0 6px 16px rgba(220,38,38,0.35);
+}
+
+.page-header-action-icon {
+  display: flex;
+  align-items: center;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px 0 20px;
+  }
+  .page-header-right { width: 100%; }
+  .page-header-search-input { width: 100%; flex: 1; }
+}

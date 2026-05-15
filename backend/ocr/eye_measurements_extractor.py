@@ -50,35 +50,38 @@ Rules:
 
 def extract_eye_measurements_vlm(image_bytes, eye='OD'):
     """
-    Extract refractive data using Claude Haiku vision.
+    Extract refractive data using Claude vision.
     Requires ANTHROPIC_API_KEY in the environment.
     Returns the same shape as extract_eye_measurements().
     """
     import anthropic
+    from .vlm import anthropic_message_text, guess_image_media_type, vlm_model_id
 
     eye_label = 'right eye (OD — look for the R row)' if eye == 'OD' else 'left eye (OS — look for the L row)'
 
-    # Detect media type from magic bytes
-    media_type = 'image/jpeg'
-    if image_bytes[:4] == b'\x89PNG':
-        media_type = 'image/png'
+    media_type = guess_image_media_type(image_bytes)
 
     b64 = base64.standard_b64encode(image_bytes).decode()
 
     client = anthropic.Anthropic()
-    msg = client.messages.create(
-        model='claude-sonnet-4-6',
-        max_tokens=300,
-        messages=[{
-            'role': 'user',
-            'content': [
-                {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': b64}},
-                {'type': 'text', 'text': _VLM_PROMPT.format(eye_label=eye_label)},
-            ]
-        }]
-    )
+    model = vlm_model_id()
+    try:
+        msg = client.messages.create(
+            model=model,
+            max_tokens=300,
+            messages=[{
+                'role': 'user',
+                'content': [
+                    {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': b64}},
+                    {'type': 'text', 'text': _VLM_PROMPT.format(eye_label=eye_label)},
+                ]
+            }]
+        )
+    except Exception as e:
+        print(f"[VLM/eye_meas] Anthropic request failed (model={model!r}): {e!r}")
+        raise
 
-    raw = msg.content[0].text.strip()
+    raw = anthropic_message_text(msg)
     if raw.startswith('```'):
         raw = re.sub(r'^```[a-z]*\n?', '', raw)
         raw = re.sub(r'\n?```$', '', raw)

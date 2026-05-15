@@ -5,14 +5,33 @@ import tempfile
 import os
 
 # Load .env so ANTHROPIC_API_KEY is available without manual shell export
-_env_path = os.path.join(os.path.dirname(__file__), '.env')
-if os.path.exists(_env_path):
-    with open(_env_path) as _f:
-        for _line in _f:
-            _line = _line.strip()
-            if _line and not _line.startswith('#') and '=' in _line:
-                _k, _, _v = _line.partition('=')
-                os.environ.setdefault(_k.strip(), _v.strip())
+def _load_backend_dotenv():
+    """Parse backend/.env — utf-8-sig (BOM), strip quotes, fill missing or blank env vars."""
+    env_path = os.path.join(os.path.dirname(__file__), '.env')
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding='utf-8-sig') as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            k, _, v = line.partition('=')
+            k = k.strip()
+            v = v.strip()
+            if (v.startswith('"') and v.endswith('"')) or (v.startswith("'") and v.endswith("'")):
+                v = v[1:-1]
+            prev = os.environ.get(k)
+            if prev is None or (isinstance(prev, str) and not prev.strip()):
+                os.environ[k] = v
+
+
+_load_backend_dotenv()
+
+
+def _anthropic_key_configured():
+    k = os.environ.get("ANTHROPIC_API_KEY")
+    return bool(k and str(k).strip())
+
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -31,13 +50,20 @@ CORS(app)
 limiter = Limiter(get_remote_address, app=app, default_limits=[])
 
 # ── ML model ──────────────────────────────────────────────────────────────────
-MODEL    = joblib.load("eye_correction_model.pkl")
-LE       = joblib.load("label_encoder.pkl")
-SCALER   = joblib.load("scaler.pkl")
-IMPUTER  = joblib.load("imputer.pkl")
-FEATURES = joblib.load("feature_names.pkl")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+def get_path(filename):
+    return os.path.join(BASE_DIR, filename)
+
+# Load all files using the absolute path helper
+MODEL    = joblib.load(get_path("eye_correction_model.pkl"))
+LE       = joblib.load(get_path("label_encoder.pkl"))
+SCALER   = joblib.load(get_path("scaler.pkl"))
+IMPUTER  = joblib.load(get_path("imputer.pkl"))
+FEATURES = joblib.load(get_path("feature_names.pkl"))
+
 print(f"Model loaded | Features: {FEATURES} | Classes: {list(LE.classes_)}")
-_api_key_present = bool(os.environ.get("ANTHROPIC_API_KEY"))
+_api_key_present = _anthropic_key_configured()
 try:
     import anthropic as _anthropic_check  # noqa: F401
     _anthropic_pkg = True
@@ -58,12 +84,12 @@ if not hasattr(IMPUTER, "_fill_dtype"):
 @app.route("/api/extract", methods=["POST"])
 @limiter.limit(
     "5 per minute; 50 per day",
-    exempt_when=lambda: not bool(os.environ.get("ANTHROPIC_API_KEY")),
+    exempt_when=lambda: not _anthropic_key_configured(),
     error_message='{"error": "VLM rate limit exceeded. Max 5 requests/minute and 50/day."}',
 )
 def extract():
     eye = request.form.get("eye", "OD").upper()
-    use_vlm = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    use_vlm = _anthropic_key_configured()
     if use_vlm:
         try:
             import anthropic as _anthropic_check  # noqa: F401
@@ -116,14 +142,33 @@ def extract():
             ("topography", "topography", topo_part),
             ("pachymetry", "pachymetry", pachy_part),
         ]:
+            raw_bytes = topo_bytes if img_key == "topography" else pachy_bytes
             if use_vlm:
                 part = pre_part
                 if part is None:
                     continue
+                # Fall back to EasyOCR for any fields VLM left empty
+                topo_incomplete = img_type == "topography" and part.get("K1_diopters") is None and part.get("K2_diopters") is None
+                pachy_incomplete = img_type == "pachymetry" and part.get("corneal_thickness_um") is None
+                if topo_incomplete or pachy_incomplete:
+                    print(f"[VLM/{img_type}] critical fields missing — running EasyOCR fallback")
+                    f = request.files.get(img_key)
+                    suffix = (os.path.splitext(f.filename)[1] if f else None) or ".jpg"
+                    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+                    tmp_path = tmp.name
+                    tmp.close()
+                    with open(tmp_path, 'wb') as fh:
+                        fh.write(raw_bytes)
+                    temps.append(tmp_path)
+                    ocr_fallback = run_ocr(tmp_path, img_type, eye)
+                    # VLM values take priority; EasyOCR fills only the gaps
+                    for k, v in ocr_fallback.items():
+                        if part.get(k) is None and v is not None:
+                            part[k] = v
+                            print(f"[EasyOCR fallback/{img_type}] filled {k}={v}")
             else:
                 if img_key not in request.files:
                     continue
-                raw_bytes = topo_bytes if img_key == "topography" else pachy_bytes
                 f = request.files[img_key]
                 suffix = os.path.splitext(f.filename)[1] or ".jpg"
                 tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
@@ -277,7 +322,7 @@ def health():
         "status": "ok",
         "features": FEATURES,
         "classes": list(LE.classes_),
-        "vlm_available": bool(os.environ.get("ANTHROPIC_API_KEY")),
+        "vlm_available": _anthropic_key_configured(),
     })
 
 

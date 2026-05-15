@@ -19,15 +19,22 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 # Load .env from backend/ so ANTHROPIC_API_KEY is available without shell export
 _env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.env')
 if os.path.exists(_env_path):
-    with open(_env_path) as _f:
+    with open(_env_path, encoding='utf-8-sig') as _f:
         for _line in _f:
             _line = _line.strip()
-            if _line and not _line.startswith('#') and '=' in _line:
-                _k, _, _v = _line.partition('=')
-                os.environ.setdefault(_k.strip(), _v.strip())
+            if not _line or _line.startswith('#') or '=' not in _line:
+                continue
+            _k, _, _v = _line.partition('=')
+            _k = _k.strip()
+            _v = _v.strip()
+            if (_v.startswith('"') and _v.endswith('"')) or (_v.startswith("'") and _v.endswith("'")):
+                _v = _v[1:-1]
+            _prev = os.environ.get(_k)
+            if _prev is None or (isinstance(_prev, str) and not _prev.strip()):
+                os.environ[_k] = _v
 
 from ocr.reader import run_ocr
-if os.environ.get('ANTHROPIC_API_KEY'):
+if (os.environ.get('ANTHROPIC_API_KEY') or '').strip():
     from ocr.eye_measurements_extractor import extract_eye_measurements_vlm as extract_eye_measurements
     print('[test] Using VLM extractor (Claude Sonnet)')
 else:
